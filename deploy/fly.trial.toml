@@ -13,6 +13,7 @@ kill_timeout = 30
   COOKBOOK_RUNTIME = "/data/cookbook-mcp"
   COOKBOOK_ISSUER = "https://dev-ht1if5o1jgecqg10.us.auth0.com/"
   COOKBOOK_AUDIENCE = "https://cookbook-agent.fly.dev"
+  COOKBOOK_GROK_CLIENT_ID = "tpc_tX1bQogNTi1yAVYM5Qa92z"
   COOKBOOK_JWKS_URL = "https://dev-ht1if5o1jgecqg10.us.auth0.com/.well-known/jwks.json"
   S3_ENDPOINT_URL = "https://a9d55860ca591e7132fa7274e86b3739.us.r2.cloudflarestorage.com"
   S3_BUCKET = "cookbook-library"
