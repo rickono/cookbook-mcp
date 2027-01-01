@@ -52,6 +52,53 @@ def test_invalid_claims(keys, mint, change):
     assert asyncio.run(v.verify_token(mint(**change))) is None
 
 
+def test_grok_resource_is_client_bound_and_mcp_only(published, keys, mint, monkeypatch):
+    origin = "https://service.example"
+    verifier = JWTVerifier(
+        issuer="https://issuer.example/",
+        audience=origin,
+        subjects=["user-1"],
+        public_key=keys[1],
+    )
+
+    def tools(client, **claims):
+        token = mint(**{"aud": origin + "/", "azp": "grok", **claims})
+        return client.post(
+            "/mcp",
+            headers={
+                "Authorization": "Bearer " + token,
+                "Accept": "application/json, text/event-stream",
+            },
+            json={"jsonrpc": "2.0", "id": 1, "method": "tools/list", "params": {}},
+        )
+
+    monkeypatch.delenv("COOKBOOK_GROK_CLIENT_ID", raising=False)
+    with TestClient(create_app(published[4], verifier), base_url=origin) as client:
+        assert tools(client).status_code == 401
+
+    monkeypatch.setenv("COOKBOOK_GROK_CLIENT_ID", "grok")
+    with TestClient(create_app(published[4], verifier), base_url=origin) as client:
+        assert tools(client).status_code == 200
+        assert tools(
+            client, aud=[origin + "/", "https://issuer.example/userinfo"]
+        ).json()["result"]["tools"]
+        assert tools(client, aud=origin, azp="chatgpt").status_code == 200
+        assert tools(client, azp="chatgpt").status_code == 401
+        assert tools(client, azp=None).status_code == 401
+        assert tools(client, aud=origin + "//").status_code == 401
+        assert tools(client, sub="stranger").status_code == 401
+        assert tools(client, scope="other").status_code == 403
+        metadata = client.get("/.well-known/oauth-protected-resource").json()
+        assert metadata["resource"] == origin
+        token = mint(aud=origin + "/", azp="grok")
+        assert (
+            client.get(
+                "/readyz", headers={"Authorization": "Bearer " + token}
+            ).status_code
+            == 401
+        )
+
+
 def test_auth_every_http_operation(published, keys, mint):
     _, _, _, _, lib, _ = published
     lib.search("salt")  # Warm metadata must never bypass per-request authorization.

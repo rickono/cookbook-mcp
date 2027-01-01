@@ -289,17 +289,28 @@ rotation, a 15-day idle lifetime and 30-day maximum lifetime. Grok requests
 refresh token for Grok Bot Cookbook Library / Mac Chrome. Automatic renewal
 after access-token expiry has not yet been observed.
 
-**Reconnect caveat:** this Grok Bot version normalizes the OAuth resource to
+**Reconnection.** Grok Bot normalizes the OAuth resource to
 `https://cookbook-agent.fly.dev/`, while the existing Auth0 API identifier is
 exactly `https://cookbook-agent.fly.dev`. Auth0 rejects the normalized value with
 `access_denied: Service not found: https://cookbook-agent.fly.dev/`. For this
 initial connection, corrected only the `resource` parameter in the app-generated
 authorization URL to remove the trailing slash, retaining its client ID,
 callback, state and PKCE challenge. Google sign-in, consent, token exchange and
-the desktop loopback completion then succeeded. A future full reauthorization
-may require the same correction; no persistent connector override was verified.
-The server, canonical audience, tenant defaults, ChatGPT client and publisher
-client were not changed.
+the desktop loopback completion then succeeded.
+
+To accept unedited links on any device, keep the original API and register
+`https://cookbook-agent.fly.dev/` as a second Auth0 API. Use the Auth0 JWT
+profile with RS256, offline access, per-app user grants and no machine or
+anonymous access. Grant only `library:read` to the Grok Bot client above.
+Set `COOKBOOK_GROK_CLIENT_ID` to its public client ID on the hosted server.
+Keep `COOKBOOK_AUDIENCE` and discovery at `https://cookbook-agent.fly.dev`.
+
+Only `/mcp` accepts the additional audience, and only when the signed `azp`
+matches that client. The subject allowlist and scope checks still apply.
+The reader and readiness endpoint use the original audience. To disable
+the extra audience, unset `COOKBOOK_GROK_CLIENT_ID` and restart the worker.
+Verify a fresh Grok connection by signing in without editing the link and
+listing tools. Reaching the Google login screen alone checks only the first step.
 
 Live Grok acceptance: publication information reported 59 books; catalog search
 returned books; a Chop Chop lookup found Ozoz Sokoh's book, and an in-book search
